@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b4f9f" />
   <title>ByCare — Gestión y Liquidación de Servicios</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=CnauDaPgwdIUIaXE1GYX0qP67uocBMKmQgXQn7-GdMWefMO7GwVXI8APVWbXtyaTc5Awg5kyM35IyIu1Am7EGy_vOURmS-VIYK7esI-T_4nvnURyTGnXCO40k89Depx2jDE8aF7w8hzPCxH0HopvT_-mRt7BvYGrAfBw9jL4h1rM-C_tn9EvXRiXq1CSi65IgUuj43HX878nruEMs2ahS9zkCL17zf0lK_VZhL6Ly_EVK0trVBc27lKQWtKCtK09oZY0IMOsY-oGrASxmSX3lVnFomizmrtCtbeIV-8igQ2b9TRnBUULgmebOIi2aOX1p02JsBp7Zqk6XAL9zJ7zXA" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -30,7 +32,6 @@
       border-color: #1565c0;
       box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.18);
     }
-    /* Animación sutil para alertas */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -46,7 +47,6 @@
   <header class="bycare-gradient text-white shadow-md sticky top-0 z-30">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <!-- Logo SVG ByCare Azul/Blanco -->
         <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-inner">
           <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
@@ -70,13 +70,19 @@
 
   <main class="max-w-lg mx-auto px-3.5 pt-4 space-y-4">
 
+    <!-- Aviso si se abre desde archivo local (file:// o content://) -->
+    <div id="localFileWarning" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-1.5">
+      <p class="font-bold">⚠️ Archivo abierto localmente en Android</p>
+      <p>Android Chrome bloquea el permiso de cámara en archivos descargados (<code>file://</code> / <code>content://</code>). Para activar el escáner en vivo, súbelo a un enlace <strong>HTTPS</strong> o ábrelo en <code>localhost</code>. Mientras tanto, usa <strong>Foto / Galería</strong>.</p>
+    </div>
+
     <!-- Notificaciones / Diagnóstico -->
     <div id="toastBanner" class="hidden rounded-xl px-4 py-3 text-xs font-medium border animate-fade"></div>
 
     <!-- Panel de Escaneo QR -->
     <section id="scannerPanel" class="bg-white rounded-2xl p-4 bycare-card border border-blue-100">
       <div class="grid grid-cols-3 gap-2">
-        <!-- 1. Cámara en vivo -->
+        <!-- 1. Cámara en vivo (solicita permiso explícito Android) -->
         <button id="btnStartCamera" type="button"
           class="bycare-gradient hover:opacity-95 active:scale-[0.99] text-white font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center justify-center gap-1 shadow-sm transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -85,7 +91,7 @@
           <span>Cámara QR</span>
         </button>
 
-        <!-- 2. Foto QR (Cámara nativa del celular sin restricciones WebRTC) -->
+        <!-- 2. Foto QR (Cámara nativa del celular) -->
         <label for="inputNativePhoto"
           class="cursor-pointer bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-[#0b4f9f] border border-blue-200 font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center justify-center gap-1 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -106,12 +112,18 @@
         </button>
       </div>
 
-      <!-- Visor de Cámara en Vivo -->
-      <div id="cameraWrapper" class="hidden mt-3 rounded-xl overflow-hidden border-2 border-[#1565c0] bg-slate-900 relative">
-        <div id="qrReader" class="w-full"></div>
-        <div class="p-2 bg-slate-900 flex justify-between items-center">
-          <span class="text-[11px] text-blue-200">Apunta al código QR del servicio</span>
-          <button id="btnStopCamera" type="button" class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold">
+      <!-- Visor Nativo de Cámara en Vivo -->
+      <div id="cameraWrapper" class="hidden mt-3 rounded-xl overflow-hidden border-2 border-[#1565c0] bg-black relative">
+        <div class="relative w-full aspect-[4/3] bg-black flex items-center justify-center overflow-hidden">
+          <video id="nativeVideo" playsinline autoplay muted class="w-full h-full object-cover"></video>
+          <!-- Marco guía visual -->
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-52 h-52 border-2 border-blue-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+          </div>
+        </div>
+        <div class="p-2.5 bg-slate-900 flex justify-between items-center">
+          <span id="cameraEngineLabel" class="text-[11px] text-blue-200">Escaneando QR...</span>
+          <button id="btnStopCamera" type="button" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold">
             Cerrar Cámara
           </button>
         </div>
@@ -120,7 +132,6 @@
 
     <!-- Comprobante / Tarjeta Principal (Capturable como Imagen) -->
     <section id="receiptCard" class="bg-white rounded-2xl p-5 bycare-card border border-blue-100 space-y-4">
-      <!-- Encabezado interno visible en captura -->
       <div class="flex items-center justify-between border-b border-blue-100 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bycare-gradient flex items-center justify-center text-white font-bold text-sm">
@@ -231,7 +242,7 @@
         </div>
       </div>
 
-      <!-- Botones de Acción (Se ocultan automáticamente durante la captura) -->
+      <!-- Botones de Acción -->
       <div id="actionButtons" class="grid grid-cols-2 gap-3 pt-1">
         <button id="btnEscanearRecalcular" type="button"
           class="bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-[#0b4f9f] border border-blue-200 font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition select-none">
@@ -290,31 +301,33 @@
     </div>
   </div>
 
-  <!-- Div oculto requerido por html5-qrcode para escanear archivos estáticos -->
+  <!-- Div oculto para escaneo de imágenes estáticas -->
   <div id="qrFileTemp" class="hidden"></div>
 
   <script>
-    // Estado global equivalente a las variables globales de MIT App Inventor
     const state = {
       escaneo: [],
-      tarifas: [0, 0, 0, 0, 0], // [tarifa1, tarifa2, tarifa3, valorNeumatico, valorLinkCadena]
+      tarifas: [0, 0, 0, 0, 0],
       descuentoDecimal: 0,
       duracionHoras: 0,
       valorTotal: 0,
       horaEditable: false,
       lastSnapshot: null,
-      html5QrInstance: null,
+      mediaStream: null,
+      scanLoopId: null,
       cameraRunning: false
     };
 
     const ADMIN_PASS = "051012";
 
-    // Referencias DOM
     const el = {
+      localFileWarning: document.getElementById("localFileWarning"),
       toast: document.getElementById("toastBanner"),
       btnStartCamera: document.getElementById("btnStartCamera"),
       btnStopCamera: document.getElementById("btnStopCamera"),
       cameraWrapper: document.getElementById("cameraWrapper"),
+      nativeVideo: document.getElementById("nativeVideo"),
+      cameraEngineLabel: document.getElementById("cameraEngineLabel"),
       inputNativePhoto: document.getElementById("inputNativePhoto"),
       btnOpenManualQR: document.getElementById("btnOpenManualQR"),
       modalManualQR: document.getElementById("modalManualQR"),
@@ -357,7 +370,11 @@
       receiptCard: document.getElementById("receiptCard")
     };
 
-    // Utilidades de formato numérico estilo App Inventor (puntos de miles y apóstrofe de millones)
+    // Detectar si se abrió como archivo local (file:// o content://)
+    if (location.protocol === "file:" || location.protocol === "content:") {
+      el.localFileWarning.classList.remove("hidden");
+    }
+
     function cleanNumericString(val) {
       if (val === null || val === undefined) return 0;
       const cleaned = String(val).replace(/[.'$,\s%]/g, "");
@@ -392,19 +409,17 @@
       el.toast.textContent = msg;
       el.toast.classList.remove("hidden");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 6500);
+      showToast._timer = setTimeout(() => el.toast.classList.add("hidden"), 8000);
     }
 
     function getCurrentHHMM() {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      return `${hh}:${mm}`;
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     }
 
-    // Procesamiento exacto de las 8 líneas del QR de App Inventor
     function processQRText(rawText) {
-      const lines = rawText.replace(/\r/g, "").split("\n").map(l => l.trim());
+      const lines = rawText.replace(//g, "").split("
+").map(l => l.trim());
       if (lines.length < 8) {
         showToast(`QR inválido: se esperaban 8 líneas y se recibieron ${lines.length}.`, "error");
         return;
@@ -422,11 +437,9 @@
 
       el.ctHoraInicio.value = lines[5] || "00:00";
 
-      // Normalizar descuento (acepta tanto 50 como 0.5)
       const rawDesc = parseFloat(String(lines[6]).replace("%", "").replace(",", ".")) || 0;
       state.descuentoDecimal = rawDesc > 1 ? rawDesc / 100 : rawDesc;
 
-      // Lista de tarifas (5 valores separados por coma)
       const tarifasArr = (lines[7] || "").split(",").map(v => cleanNumericString(v));
       state.tarifas = [
         tarifasArr[0] || 0,
@@ -436,14 +449,10 @@
         tarifasArr[4] || 0
       ];
 
-      // Resetear extras
       el.ctNeumaticos.value = "0";
       el.ctLinkCadena.value = "0";
 
-      // Hora actual si no está en modo editable manual
-      if (!state.horaEditable) {
-        el.ctHoraFin.value = getCurrentHHMM();
-      } else if (!el.ctHoraFin.value) {
+      if (!state.horaEditable || !el.ctHoraFin.value) {
         el.ctHoraFin.value = getCurrentHHMM();
       }
 
@@ -455,7 +464,6 @@
       showToast(`Servicio #${lines[0]} cargado correctamente.`, "success");
     }
 
-    // Cálculo de duración con redondeo por cuartos de hora y tolerancia exacta de App Inventor
     function calcularDuracion() {
       const inicioParts = (el.ctHoraInicio.value || "0:0").split(":");
       const finParts = (el.ctHoraFin.value || "0:0").split(":");
@@ -468,7 +476,6 @@
       let totalMinIni = hIni * 60 + mIni;
       let totalMinFin = hFin * 60 + mFin;
 
-      // Soporte cruce de medianoche
       if (totalMinFin < totalMinIni) {
         totalMinFin += 24 * 60;
       }
@@ -477,8 +484,6 @@
       let horas = Math.floor(diffMin / 60);
       const mins = diffMin % 60;
 
-      // Bloques de tolerancia de App Inventor:
-      // 0..2 -> .0 | 3..17 -> .25 | 18..32 -> .5 | 33..47 -> .75 | 48..59 -> +1.0
       let fraccion = 0;
       if (mins >= 48) {
         horas += 1;
@@ -495,7 +500,6 @@
       el.ctDuracion.value = state.duracionHoras.toString();
     }
 
-    // Cálculo de valor total replicando fórmula exacta de App Inventor
     function calcularValor() {
       if (!state.escaneo.length) {
         showToast("Primero escanea o carga un código QR.", "warn");
@@ -517,13 +521,11 @@
       const neumaticos = Math.max(0, parseInt(el.ctNeumaticos.value, 10) || 0);
       const linkCadena = Math.max(0, parseInt(el.ctLinkCadena.value, 10) || 0);
 
-      // Fórmula: (Duración * Tarifa * (1 - Descuento)) + Recargo + (Neumáticos * Tarifa4) + (LinkCadena * Tarifa5)
       const subtotalTiempo = state.duracionHoras * tarifaBase * (1 - state.descuentoDecimal);
       const total = subtotalTiempo + recargo + (neumaticos * tarifaNeum) + (linkCadena * tarifaLink);
 
       state.valorTotal = Math.round(total);
 
-      // Actualizar campos visuales
       el.ctTarifaAplicada.value = `$ ${formatByCareNumber(tarifaBase)}`;
       el.ctDescuento.value = `${Math.round(state.descuentoDecimal * 100)}%`;
       el.ctRecargo.value = formatByCareNumber(recargo);
@@ -531,7 +533,6 @@
       el.ctLinkCadena.value = linkCadena.toString();
       el.ctValorDisplay.textContent = `$ ${formatByCareNumber(state.valorTotal)}`;
 
-      // Guardar snapshot para validación (reemplaza Reloj2 de App Inventor sin falsos positivos)
       state.lastSnapshot = {
         tipo: el.ctTipoServicio.value,
         horaFin: el.ctHoraFin.value,
@@ -544,7 +545,6 @@
       el.btnEnviar.disabled = false;
     }
 
-    // Detectar cambios pendientes de recalcular (equivalente mejorado a Reloj2)
     function checkDirtyState() {
       if (!state.lastSnapshot) return;
       const current = {
@@ -576,84 +576,154 @@
       input.addEventListener("change", checkDirtyState);
     });
 
-    // --- GESTIÓN DE CÁMARA EN MÓVILES Y ESCRITORIO ---
-    async function stopCamera() {
-      if (state.html5QrInstance && state.cameraRunning) {
-        try {
-          await state.html5QrInstance.stop();
-          state.html5QrInstance.clear();
-        } catch (e) {
-          console.warn("Error deteniendo cámara:", e);
-        }
+    // --- SOLICITUD DIRECTA DE PERMISO Y ESCANEO NATIVO ANDROID ---
+    function stopCamera() {
+      if (state.scanLoopId) {
+        cancelAnimationFrame(state.scanLoopId);
+        clearTimeout(state.scanLoopId);
+        state.scanLoopId = null;
       }
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(track => track.stop());
+        state.mediaStream = null;
+      }
+      el.nativeVideo.srcObject = null;
       state.cameraRunning = false;
       el.cameraWrapper.classList.add("hidden");
     }
 
     async function startCamera() {
       if (state.cameraRunning) {
-        await stopCamera();
+        stopCamera();
         return;
       }
 
-      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-        showToast("El navegador bloquea la cámara en vivo sin HTTPS. Usa el botón 'Foto / Galería' para abrir la cámara nativa.", "warn");
-        el.inputNativePhoto.click();
+      // Verificar si la API getUserMedia existe en el contexto actual
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Tu navegador bloqueó navigator.mediaDevices porque el archivo está en 'file://' o 'content://'. Usa 'Foto / Galería' o abre la app vía HTTPS.", "error");
         return;
       }
-
-      el.cameraWrapper.classList.remove("hidden");
 
       try {
-        if (!state.html5QrInstance) {
-          state.html5QrInstance = new Html5Qrcode("qrReader");
-        }
-
-        const config = { fps: 10, qrbox: { width: 230, height: 230 } };
-        const onSuccess = async (decodedText) => {
-          await stopCamera();
-          processQRText(decodedText);
-        };
-
-        // Intentar listar cámaras para elegir la trasera sin fallar por OverconstrainedError
-        let cameraIdOrConfig = { facingMode: "environment" };
+        // 1. Llamada DIRECTA a getUserMedia en el evento clic: esto fuerza el popup de permiso en Android Chrome
+        let stream;
         try {
-          const cameras = await Html5Qrcode.getCameras();
-          if (cameras && cameras.length > 0) {
-            const backCam = cameras.find(c => /back|rear|trasera|environment/i.test(c.label));
-            cameraIdOrConfig = backCam ? backCam.id : cameras[cameras.length - 1].id;
-          }
-        } catch (_) {
-          // Si getCameras falla antes del permiso, usamos facingMode flexible
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          });
+        } catch (firstErr) {
+          // Fallback a cualquier cámara disponible si 'environment' falla
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
         }
 
-        await state.html5QrInstance.start(cameraIdOrConfig, config, onSuccess, () => {});
+        state.mediaStream = stream;
         state.cameraRunning = true;
+        el.cameraWrapper.classList.remove("hidden");
+        el.nativeVideo.srcObject = stream;
+        await el.nativeVideo.play();
+
+        // 2. Motor de lectura: usar BarcodeDetector nativo de Android Chrome si está disponible
+        if ("BarcodeDetector" in window) {
+          el.cameraEngineLabel.textContent = "Motor Android QR Activo — Apunta al código";
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+
+          const detectFrame = async () => {
+            if (!state.cameraRunning) return;
+            try {
+              if (el.nativeVideo.readyState >= 2) {
+                const barcodes = await detector.detect(el.nativeVideo);
+                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                  const text = barcodes[0].rawValue;
+                  stopCamera();
+                  processQRText(text);
+                  return;
+                }
+              }
+            } catch (_) {}
+            state.scanLoopId = setTimeout(detectFrame, 180);
+          };
+          detectFrame();
+        } else {
+          // 3. Fallback con canvas + html5-qrcode para navegadores sin BarcodeDetector
+          el.cameraEngineLabel.textContent = "Escaneando QR — Apunta al código";
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const tempScanner = new Html5Qrcode("qrFileTemp");
+
+          const scanCanvasFrame = async () => {
+            if (!state.cameraRunning) return;
+            try {
+              if (el.nativeVideo.readyState >= 2 && el.nativeVideo.videoWidth > 0) {
+                canvas.width = el.nativeVideo.videoWidth;
+                canvas.height = el.nativeVideo.videoHeight;
+                ctx.drawImage(el.nativeVideo, 0, 0, canvas.width, canvas.height);
+                const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.8));
+                if (blob) {
+                  const file = new File([blob], "frame.jpg", { type: "image/jpeg" });
+                  const text = await tempScanner.scanFile(file, false);
+                  if (text) {
+                    stopCamera();
+                    processQRText(text);
+                    return;
+                  }
+                }
+              }
+            } catch (_) {}
+            state.scanLoopId = setTimeout(scanCanvasFrame, 350);
+          };
+          scanCanvasFrame();
+        }
       } catch (err) {
-        el.cameraWrapper.classList.add("hidden");
-        state.cameraRunning = false;
-        showToast("No se pudo abrir la cámara web (permiso o vista embebida). Usa 'Foto / Galería' para usar la cámara nativa del celular.", "warn");
+        stopCamera();
+        const errName = err && err.name ? err.name : "Error";
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          showToast("Permiso denegado (NotAllowedError). En Chrome Android toca el candado junto a la barra de direcciones > Permisos > Cámara > Permitir.", "error");
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          showToast("No se detectó ninguna cámara disponible en el dispositivo (NotFoundError).", "error");
+        } else if (errName === "NotReadableError") {
+          showToast("La cámara está siendo usada por otra aplicación (NotReadableError).", "error");
+        } else {
+          showToast(`Error de cámara (${errName}): ${err.message || "Usa Foto / Galería como alternativa."}`, "error");
+        }
       }
     }
 
     el.btnStartCamera.addEventListener("click", startCamera);
     el.btnStopCamera.addEventListener("click", stopCamera);
 
-    // Lectura desde Foto Nativa del celular o imagen de galería
+    // Lectura desde Foto Nativa del celular o galería
     el.inputNativePhoto.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
 
-      await stopCamera();
+      stopCamera();
       showToast("Analizando imagen QR...", "info");
 
       try {
+        // Intentar primero con BarcodeDetector nativo de Android (mucho más tolerante a fotos de alta resolución)
+        if ("BarcodeDetector" in window) {
+          const bitmap = await createImageBitmap(file);
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const codes = await detector.detect(bitmap);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            processQRText(codes[0].rawValue);
+            e.target.value = "";
+            return;
+          }
+        }
+
+        // Respaldo con html5-qrcode
         const fileScanner = new Html5Qrcode("qrFileTemp");
         const decodedText = await fileScanner.scanFile(file, true);
         fileScanner.clear();
         processQRText(decodedText);
       } catch (err) {
-        showToast("No se detectó un código QR claro en la foto. Intenta acercar más el código.", "error");
+        showToast("No se detectó un código QR claro en la foto. Acerca más el QR e intenta de nuevo.", "error");
       } finally {
         e.target.value = "";
       }
@@ -663,7 +733,14 @@
     el.btnOpenManualQR.addEventListener("click", () => el.modalManualQR.classList.remove("hidden"));
     el.btnCancelManualQR.addEventListener("click", () => el.modalManualQR.classList.add("hidden"));
     el.btnLoadSampleQR.addEventListener("click", () => {
-      el.txtManualQR.value = "1048\nCarlos Ramírez\nAndrés Felipe Gómez\n5000\n1\n08:15\n10\n30000,35000,40000,8000,5000";
+      el.txtManualQR.value = "1048
+Carlos Ramírez
+Andrés Felipe Gómez
+5000
+1
+08:15
+10
+30000,35000,40000,8000,5000";
     });
     el.btnProcessManualQR.addEventListener("click", () => {
       const val = el.txtManualQR.value.trim();
@@ -672,7 +749,7 @@
       processQRText(val);
     });
 
-    // --- MODO ADMINISTRADOR (LongClick en Recalcular o Clic en Candado) ---
+    // --- MODO ADMINISTRADOR ---
     function openAdminModal() {
       if (state.horaEditable) {
         state.horaEditable = false;
@@ -704,7 +781,6 @@
       }
     });
 
-    // LongPress de 800ms en el botón Recalcular (igual que App Inventor)
     let pressTimer = null;
     el.btnRecalcular.addEventListener("pointerdown", () => {
       pressTimer = setTimeout(() => {
@@ -721,11 +797,9 @@
       });
     });
 
-    el.btnRecalcular.addEventListener("click", () => {
-      calcularValor();
-    });
+    el.btnRecalcular.addEventListener("click", calcularValor);
 
-    // --- GENERAR CAPTURA Y COMPARTIR COMPROBANTE (btnEnviar) ---
+    // --- GENERAR CAPTURA Y COMPARTIR ---
     el.btnEnviar.addEventListener("click", async () => {
       if (!state.escaneo.length) return;
 
@@ -733,7 +807,6 @@
       const neumVal = parseInt(el.ctNeumaticos.value, 10) || 0;
       const linkVal = parseInt(el.ctLinkCadena.value, 10) || 0;
 
-      // Ocultar botones y campos opcionales en 0 igual que en App Inventor
       el.actionButtons.classList.add("hidden");
       if (recargoVal === 0) el.boxRecargo.classList.add("hidden");
       if (neumVal === 0) el.boxNeumaticos.classList.add("hidden");
@@ -759,7 +832,6 @@
             files: [file]
           });
         } else {
-          // Fallback: descarga directa de la imagen del comprobante
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
@@ -773,7 +845,6 @@
           showToast("No se pudo generar o compartir la captura.", "error");
         }
       } finally {
-        // Restaurar siempre los controles ocultos
         el.actionButtons.classList.remove("hidden");
         el.boxRecargo.classList.remove("hidden");
         el.boxNeumaticos.classList.remove("hidden");
